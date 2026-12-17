@@ -1,0 +1,32 @@
+services:
+  proton-pass-backup:
+    build: .
+    image: proton-pass-backup:local
+    environment:
+      PUID: "${PUID:-99}"
+      PGID: "${PGID:-100}"
+      BACKUP_SCHEDULE: "${BACKUP_SCHEDULE:-15 3 * * *}"
+      TZ: "${TZ:-Etc/UTC}"
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:mode=1777
+    volumes:
+      - type: bind
+        source: "${SECRETS_DIR:?Set SECRETS_DIR to the private host directory}"
+        target: /run/proton-pass-secrets
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${BACKUP_DIR:?Set BACKUP_DIR to the archive directory on the host}"
+        target: /backups
+        bind:
+          create_host_path: false

@@ -1,0 +1,4 @@
+*
+!Dockerfile
+!docker-entrypoint.sh
+!proton-pass-backup.sh

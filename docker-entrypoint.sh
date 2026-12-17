@@ -1,0 +1,50 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+
+fail() {
+    printf 'Proton Pass container: %s\n' "$1" >&2
+    exit 1
+}
+
+if (( EUID == 0 )); then
+    puid=${PUID:-99}
+    pgid=${PGID:-100}
+    [[ $puid =~ ^[1-9][0-9]*$ && $pgid =~ ^[1-9][0-9]*$ ]] ||
+        fail "PUID and PGID must be positive numeric IDs."
+    exec setpriv --reuid="$puid" --regid="$pgid" --clear-groups --inh-caps=-all \
+        --no-new-privs -- "$0" "$@"
+fi
+
+case "${1:-schedule}" in
+    once)
+        exec /usr/local/bin/proton-pass-backup.sh /run/proton-pass-secrets /backups /usr/local/bin/pass-cli
+        ;;
+    schedule)
+        ;;
+    *)
+        fail "Expected 'schedule' or 'once'."
+        ;;
+esac
+
+export TZ="${TZ:-Etc/UTC}"
+[[ $TZ != /* && $TZ != *..* && -f /usr/share/zoneinfo/$TZ ]] ||
+    fail "Set TZ to an installed time zone such as Etc/UTC."
+
+# Accept five numeric cron fields. Only the fixed backup command goes into
+# the command portion of the generated crontab.
+schedule=${BACKUP_SCHEDULE:-15 3 * * *}
+[[ $schedule != *$'\n'* && $schedule != *$'\r'* ]] ||
+    fail "BACKUP_SCHEDULE must be a single line."
+IFS=$' \t' read -r -a fields <<< "$schedule"
+[[ ${#fields[@]} -eq 5 ]] || fail "BACKUP_SCHEDULE must have five cron fields."
+for field in "${fields[@]}"; do
+    [[ $field =~ ^[0-9*/,-]+$ ]] || fail "Use numeric cron fields in BACKUP_SCHEDULE."
+done
+
+crontab=/tmp/proton-pass.crontab
+printf '%s %s %s %s %s exec /usr/local/bin/docker-entrypoint.sh once\n' \
+    "${fields[@]}" > "$crontab"
+supercronic -test "$crontab" || fail "BACKUP_SCHEDULE is invalid."
+printf 'Proton Pass backup schedule: %s (%s)\n' "$schedule" "$TZ"
+exec supercronic "$crontab"

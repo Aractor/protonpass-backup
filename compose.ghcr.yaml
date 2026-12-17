@@ -1,0 +1,4 @@
+services:
+  proton-pass-backup:
+    build: !reset null
+    image: ghcr.io/aractor/protonpass-backup:latest
