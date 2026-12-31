@@ -6,14 +6,14 @@ The ZIPs contain **unencrypted vault data**. Keep them on a private backup volum
 
 ## 1. Create a backup token
 
-Use the Proton Pass CLI on your workstation to create a dedicated token. Repeat the last command for every vault you want to back up, replacing `Personal` with the vault name. [Proton token setup](https://developer.proton.me/pass-cli/reference/pat)
+Open **Settings → Access tokens → New token** in the Proton Pass app or browser extension. If your client doesn’t show **Access tokens**, open the Proton Pass web app and follow the same steps. [Proton Pass web app](https://pass.proton.me/) · [Proton access token guide](https://proton.me/support/pass-access-tokens)
 
-```bash
-pass-cli login
-pass-cli vault list
-pass-cli pat create --name "Scheduled Backup" --expiration 3m
-pass-cli pat access grant --pat-name "Scheduled Backup" --vault-name "Personal" --role viewer
-```
+1. Give the token a name such as **Scheduled Backup** and choose when it expires.
+2. Leave **Use for AI agent** off.
+3. Under **Vault access**, select one vault for a single-vault backup or select multiple vaults to back them up with one token. Set the role to **Viewer** for each selected vault.
+4. Select **Create token**, copy the full token value, and use it as `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in the next step.
+
+Each container uses one token and backs up the vaults that token can access. The container includes the Proton Pass CLI.
 
 ## 2. Configure the container
 
@@ -46,7 +46,7 @@ docker compose up -d
 docker compose logs -f proton-pass-backup
 ```
 
-To change the settings, edit `.env` and run `docker compose up -d` again. Before the token expires, renew it in your signed-in Proton CLI session, replace its value in `.env`, and repeat the one-off backup. Each run keeps earlier backups. [Proton token renewal](https://developer.proton.me/pass-cli/reference/pat#pat-renew)
+To change the settings, edit `.env` and run `docker compose up -d` again. Before the token expires, create a replacement in **Settings → Access tokens** with the same vault access. Update `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env`, repeat the one-off backup, then run `docker compose up -d` so the scheduler uses the new token. Each run keeps earlier backups.
 
 ## Restore a vault
 
