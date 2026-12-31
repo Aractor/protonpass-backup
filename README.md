@@ -10,7 +10,7 @@ Open **Settings → Access tokens → New token** in the Proton Pass app or brow
 
 1. Give the token a name such as **Scheduled Backup** and choose when it expires.
 2. Leave **Use for AI agent** off.
-3. Under **Vault access**, select one vault for a single-vault backup or select multiple vaults to back them up with one token. Set the role to **Viewer** for each selected vault.
+3. Under **Vault access**, select one vault for a single-vault backup or select multiple vaults to back them up with one token. Set the role to **Viewer** for each selected vault. Viewer access is sufficient because backups only read vault items and download attachments when enabled.
 4. Select **Create token**, copy the full token value, and use it as `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in the next step.
 
 > [!WARNING]
