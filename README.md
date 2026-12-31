@@ -1,8 +1,8 @@
 # Proton Pass Backup
 
-Back up Proton Pass vaults on a schedule with Docker Compose. Each run writes a UTC timestamped ZIP such as `20261217T031500Z.zip`, with a separate ZIP for each vault. Open the `vault.html` file inside a vault ZIP to browse its backup offline. If the token has access to items shared directly with it, Proton groups them in a separate “Shared with me” ZIP.
+Back up Proton Pass vaults on a schedule with Docker Compose. Each run writes a UTC timestamped ZIP such as `20261217T031500Z.zip`, with a separate Proton Pass import ZIP for each vault. If the token has access to items shared directly with it, they go in a separate “Shared with me” ZIP.
 
-The ZIPs contain **unencrypted vault data**. Keep them on a private backup volume. The HTML is for offline recovery of data the Proton CLI exports. It uses a different format from the Proton Pass app’s importable ZIP and contains passkey metadata only. [Proton CLI export](https://developer.proton.me/pass-cli/reference/export) · [Proton Pass import and export](https://proton.me/support/pass-export)
+The ZIPs contain **unencrypted vault data**. Keep them on a private backup volume. The CLI export supplies passkey metadata only. The backup stores that metadata in login fields and records alias addresses as notes.
 
 ## 1. Create a backup token
 
@@ -39,7 +39,7 @@ docker compose build
 docker compose run --rm proton-pass-backup once
 ```
 
-Open the new ZIP in `BACKUP_DIR` and check the contents of each vault you expected. Then start the scheduler.
+Open the new ZIP in `BACKUP_DIR` and check that it contains a ZIP for each vault you expected. Test an import before relying on scheduled backups. Then start the scheduler.
 
 ```bash
 docker compose up -d
@@ -47,3 +47,7 @@ docker compose logs -f proton-pass-backup
 ```
 
 To change the settings, edit `.env` and run `docker compose up -d` again. Before the token expires, renew it in your signed-in Proton CLI session, replace its value in `.env`, and repeat the one-off backup. Each run keeps earlier backups. [Proton token renewal](https://developer.proton.me/pass-cli/reference/pat#pat-renew)
+
+## Restore a vault
+
+Extract the timestamped outer ZIP, then import the individual vault ZIP in Proton Pass. Select **Proton Pass** as the import source and upload the vault ZIP without extracting it. Backups created by earlier versions that contain `vault.html` can still be opened offline in a browser. [Proton Pass import instructions](https://proton.me/support/pass-import)
