@@ -16,9 +16,18 @@ if (( EUID == 0 )); then
         --no-new-privs -- "$0" "$@"
 fi
 
+[[ -n ${PROTON_PASS_PERSONAL_ACCESS_TOKEN:-} ]] ||
+    fail "Set PROTON_PASS_PERSONAL_ACCESS_TOKEN."
+case "${INCLUDE_ATTACHMENTS-false}" in
+    true|false) ;;
+    *) fail "INCLUDE_ATTACHMENTS must be true or false." ;;
+esac
+[[ -d /backups && -w /backups && -x /backups ]] ||
+    fail "Mount a directory at /backups that PUID and PGID can write to."
+
 case "${1:-schedule}" in
     once)
-        exec /usr/local/bin/proton-pass-backup.sh /run/proton-pass-secrets /backups /usr/local/bin/pass-cli
+        exec /usr/local/bin/proton-pass-backup.sh /backups /usr/local/bin/pass-cli
         ;;
     schedule)
         ;;

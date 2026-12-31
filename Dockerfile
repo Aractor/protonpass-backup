@@ -26,12 +26,13 @@ FROM debian:trixie-slim
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        ca-certificates libssl3t64 tzdata util-linux \
+        ca-certificates libssl3t64 python3 tzdata util-linux \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=proton-cli /usr/local/bin/pass-cli /usr/local/bin/pass-cli
 COPY --from=scheduler /out/supercronic /usr/local/bin/supercronic
 COPY --chmod=755 docker-entrypoint.sh proton-pass-backup.sh /usr/local/bin/
+COPY package-vaults.py /usr/local/bin/package-vaults.py
 
 ENV HOME=/tmp \
     PROTON_PASS_DISABLE_TELEMETRY=1 \

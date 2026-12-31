@@ -7,6 +7,8 @@ services:
       PGID: "${PGID:-100}"
       BACKUP_SCHEDULE: "${BACKUP_SCHEDULE:-15 3 * * *}"
       TZ: "${TZ:-Etc/UTC}"
+      PROTON_PASS_PERSONAL_ACCESS_TOKEN: "${PROTON_PASS_PERSONAL_ACCESS_TOKEN:?Set the Proton Pass token}"
+      INCLUDE_ATTACHMENTS: "${INCLUDE_ATTACHMENTS:-false}"
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -19,12 +21,6 @@ services:
     tmpfs:
       - /tmp:mode=1777
     volumes:
-      - type: bind
-        source: "${SECRETS_DIR:?Set SECRETS_DIR to the private host directory}"
-        target: /run/proton-pass-secrets
-        read_only: true
-        bind:
-          create_host_path: false
       - type: bind
         source: "${BACKUP_DIR:?Set BACKUP_DIR to the archive directory on the host}"
         target: /backups
