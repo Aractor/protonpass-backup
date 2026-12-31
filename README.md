@@ -13,6 +13,9 @@ Open **Settings → Access tokens → New token** in the Proton Pass app or brow
 3. Under **Vault access**, select one vault for a single-vault backup or select multiple vaults to back them up with one token. Set the role to **Viewer** for each selected vault.
 4. Select **Create token**, copy the full token value, and use it as `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in the next step.
 
+> [!WARNING]
+> The **Expires in** setting determines when backups will stop authenticating. Proton Pass allows a maximum token lifetime of **one year**. Before your chosen expiration date, renew the token or create a replacement with the same vault access. Replace `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env` and run `docker compose up -d` so the scheduler uses the new token. [Proton token expiration and renewal](https://developer.proton.me/pass-cli/reference/pat#pat-renew)
+
 Each container uses one token and backs up the vaults that token can access. The container includes the Proton Pass CLI.
 
 ## 2. Configure the container
