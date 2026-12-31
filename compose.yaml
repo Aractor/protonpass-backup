@@ -10,7 +10,7 @@ services:
       PROTON_PASS_PERSONAL_ACCESS_TOKEN: "${PROTON_PASS_PERSONAL_ACCESS_TOKEN:?Set the Proton Pass token}"
       INCLUDE_ATTACHMENTS: "${INCLUDE_ATTACHMENTS:-false}"
     restart: unless-stopped
-    # Keep the container's root filesystem read-only. The /backups bind mount
+    # Keep the container's root filesystem read-only. The /backup bind mount
     # remains writable for completed backup ZIPs.
     read_only: true
 
@@ -34,8 +34,4 @@ services:
     tmpfs:
       - /tmp:mode=1777
     volumes:
-      - type: bind
-        source: "${BACKUP_DIR:?Set BACKUP_DIR to the archive directory on the host}"
-        target: /backups
-        bind:
-          create_host_path: false
+      - /path/to/ppbackup:/backup

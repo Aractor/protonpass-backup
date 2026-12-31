@@ -22,12 +22,17 @@ case "${INCLUDE_ATTACHMENTS-false}" in
     true|false) ;;
     *) fail "INCLUDE_ATTACHMENTS must be true or false." ;;
 esac
-[[ -d /backups && -w /backups && -x /backups ]] ||
-    fail "Mount a directory at /backups that PUID and PGID can write to."
+backup_dir=/backup
+# Keep older deployments working when their Compose file still mounts /backups.
+if [[ ! -d $backup_dir && -d /backups ]]; then
+    backup_dir=/backups
+fi
+[[ -d $backup_dir && -w $backup_dir && -x $backup_dir ]] ||
+    fail "Mount a directory at /backup that PUID and PGID can write to."
 
 case "${1:-schedule}" in
     once)
-        exec /usr/local/bin/proton-pass-backup.sh /backups /usr/local/bin/pass-cli
+        exec /usr/local/bin/proton-pass-backup.sh "$backup_dir" /usr/local/bin/pass-cli
         ;;
     schedule)
         ;;

@@ -22,6 +22,8 @@ Each container uses one token and backs up the vaults that token can access. The
 
 Save the [Docker Compose template](compose.yaml) and [`.env.example`](.env.example) from `dev` in the same directory on your Unraid host. The template pulls `ghcr.io/aractor/protonpass-backup:dev` for Linux AMD64.
 
+In `compose.yaml`, replace `/path/to/ppbackup` with your Unraid backup directory. The container user needs write access, and the filesystem must support hard links for atomic publication.
+
 Copy `.env.example` to `.env` and set these values. Keep `.env` private with `chmod 600 .env`. Users with access to Docker can read the container’s environment.
 
 | Variable | Value |
@@ -29,7 +31,6 @@ Copy `.env.example` to `.env` and set these values. Keep `.env` private with `ch
 | `PUID`, `PGID` | Container user and group IDs. Defaults to `99:100` for Unraid. |
 | `TZ` | IANA time zone for the schedule, such as `America/Los_Angeles`. Defaults to `Etc/UTC`. |
 | `BACKUP_SCHEDULE` | Five-field numeric cron expression. Defaults to `15 3 * * *` for 3:15 a.m. daily. |
-| `BACKUP_DIR` | Existing absolute path on the Docker host. Compose mounts it at `/backups`. The container user needs write access, and the filesystem must support hard links for atomic publication. |
 | `PROTON_PASS_PERSONAL_ACCESS_TOKEN` | The token value returned by Proton. |
 | `INCLUDE_ATTACHMENTS` | Set to `true` to include attachments. Defaults to `false`. |
 
@@ -45,7 +46,7 @@ docker compose pull
 docker compose run --rm proton-pass-backup once
 ```
 
-Open the new ZIP in `BACKUP_DIR` and check that it contains a ZIP for each vault you expected. Test an import before relying on scheduled backups. Then start the scheduler.
+Open the new ZIP in the backup directory you mounted and check that it contains a ZIP for each vault you expected. Test an import before relying on scheduled backups. Then start the scheduler.
 
 ```bash
 docker compose up -d

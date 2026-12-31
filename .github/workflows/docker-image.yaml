@@ -56,9 +56,11 @@ jobs:
           PROTON_PASS_PERSONAL_ACCESS_TOKEN: smoke-test-placeholder
           TZ: Etc/UTC
         run: |
-          export BACKUP_DIR="$(mktemp -d)" PUID="$(id -u)" PGID="$(id -g)"
+          backup_dir="$(mktemp -d)"
+          export PUID="$(id -u)" PGID="$(id -g)"
           export BACKUP_SCHEDULE="$(date -u -d '+30 minutes' '+%-M %-H * * *')"
-          trap 'docker compose down; rmdir "$BACKUP_DIR"' EXIT
+          sed -i "s|/path/to/ppbackup:/backup|$backup_dir:/backup|" compose.yaml
+          trap 'docker compose down; rmdir "$backup_dir"' EXIT
           docker compose config --quiet
           docker compose pull
           docker compose up -d --no-build

@@ -9,7 +9,7 @@ fail() {
     exit 1
 }
 
-backup_dir=${1:-/backups}
+backup_dir=${1:-/backup}
 pass_cli=${2:-pass-cli}
 [[ $backup_dir == /* && -d $backup_dir && -w $backup_dir && -x $backup_dir ]] ||
     fail "Use an existing, writable absolute backup directory."
