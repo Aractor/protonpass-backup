@@ -22,7 +22,7 @@ Each container uses one token and backs up the vaults that token can access. The
 
 Save the [Docker Compose template](compose.yaml) and [`.env.example`](.env.example) from `dev` in the same directory on your Unraid host. The template pulls `ghcr.io/aractor/protonpass-backup:dev` for Linux AMD64.
 
-In `compose.yaml`, replace `/path/to/ppbackup` with your Unraid backup directory. The container user needs write access, and the filesystem must support hard links for atomic publication.
+In `compose.yaml`, replace `/path/to/proton-pass-backup` with your Unraid backup directory. The container user needs write access, and the filesystem must support hard links for atomic publication.
 
 Copy `.env.example` to `.env` and set these values. Keep `.env` private with `chmod 600 .env`. Users with access to Docker can read the container’s environment.
 

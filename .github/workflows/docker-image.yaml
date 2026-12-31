@@ -59,7 +59,7 @@ jobs:
           backup_dir="$(mktemp -d)"
           export PUID="$(id -u)" PGID="$(id -g)"
           export BACKUP_SCHEDULE="$(date -u -d '+30 minutes' '+%-M %-H * * *')"
-          sed -i "s|/path/to/ppbackup:/backup|$backup_dir:/backup|" compose.yaml
+          sed -i "s|/path/to/proton-pass-backup:/backup|$backup_dir:/backup|" compose.yaml
           trap 'docker compose down; rmdir "$backup_dir"' EXIT
           docker compose config --quiet
           docker compose pull

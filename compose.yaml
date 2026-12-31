@@ -34,4 +34,4 @@ services:
     tmpfs:
       - /tmp:mode=1777
     volumes:
-      - /path/to/ppbackup:/backup
+      - /path/to/proton-pass-backup:/backup
