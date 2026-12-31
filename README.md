@@ -17,6 +17,8 @@ pass-cli pat access grant --pat-name "Scheduled Backup" --vault-name "Personal" 
 
 ## 2. Configure the container
 
+The repository includes a [Docker Compose template](compose.yaml). Use `compose.yaml` from the `dev` checkout to build and run the container.
+
 Copy [`.env.example`](.env.example) to `.env` in the project directory and set these values. Keep `.env` private with `chmod 600 .env`. Users with access to Docker can read the container’s environment.
 
 | Variable | Value |
