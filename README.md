@@ -20,9 +20,9 @@ Each container uses one token and backs up the vaults that token can access. The
 
 ## 2. Configure the container
 
-The repository includes a [Docker Compose template](compose.yaml). Use `compose.yaml` from the `dev` checkout to build and run the container.
+Save the [Docker Compose template](compose.yaml) and [`.env.example`](.env.example) from `dev` in the same directory on your Unraid host. The template pulls `ghcr.io/aractor/protonpass-backup:dev` for Linux AMD64.
 
-Copy [`.env.example`](.env.example) to `.env` in the project directory and set these values. Keep `.env` private with `chmod 600 .env`. Users with access to Docker can read the container’s environment.
+Copy `.env.example` to `.env` and set these values. Keep `.env` private with `chmod 600 .env`. Users with access to Docker can read the container’s environment.
 
 | Variable | Value |
 | --- | --- |
@@ -35,10 +35,13 @@ Copy [`.env.example`](.env.example) to `.env` in the project directory and set t
 
 ## 3. Test and schedule backups
 
-From the `dev` checkout, build the image and run a one-off backup.
+The GitHub Container Registry package is private. On Unraid, sign in as a GitHub user with package access. Enter a **classic GitHub personal access token** with `read:packages` at Docker’s password prompt. [GitHub Container Registry authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
+
+From the directory containing `compose.yaml` and `.env`, pull the image and run a one-off backup.
 
 ```bash
-docker compose build
+docker login ghcr.io --username YOUR_GITHUB_USERNAME
+docker compose pull
 docker compose run --rm proton-pass-backup once
 ```
 
