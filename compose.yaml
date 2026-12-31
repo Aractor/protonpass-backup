@@ -10,14 +10,27 @@ services:
       PROTON_PASS_PERSONAL_ACCESS_TOKEN: "${PROTON_PASS_PERSONAL_ACCESS_TOKEN:?Set the Proton Pass token}"
       INCLUDE_ATTACHMENTS: "${INCLUDE_ATTACHMENTS:-false}"
     restart: unless-stopped
+    # Keep the container's root filesystem read-only. The /backups bind mount
+    # remains writable for completed backup ZIPs.
     read_only: true
+
+    # Drop Docker's default Linux capabilities.
     cap_drop:
       - ALL
+    # Let the startup script switch from root to PUID and PGID and clear
+    # supplementary groups. The scheduler and backup run as that account.
     cap_add:
       - SETUID
       - SETGID
+
+    # Prevent programs from gaining privileges when executed, including
+    # through setuid binaries or file capabilities.
     security_opt:
       - no-new-privileges:true
+
+    # Provide temporary, nonpersistent storage for the crontab, Proton Pass
+    # session, and intermediate exports. Mode 1777 lets the backup user create
+    # files and limits deletion of other users' entries through the sticky bit.
     tmpfs:
       - /tmp:mode=1777
     volumes:
