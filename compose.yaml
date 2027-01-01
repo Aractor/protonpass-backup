@@ -10,8 +10,7 @@ services:
       PROTON_PASS_PERSONAL_ACCESS_TOKEN: "${PROTON_PASS_PERSONAL_ACCESS_TOKEN:?Set the Proton Pass token}"
       INCLUDE_ATTACHMENTS: "${INCLUDE_ATTACHMENTS:-false}"
     restart: unless-stopped
-    # Keep the container's root filesystem read-only. The /backup bind mount
-    # remains writable for completed backup ZIPs.
+    # Keep the root filesystem read-only. /backup and /data are writable mounts.
     read_only: true
 
     # Drop Docker's default Linux capabilities.
@@ -28,10 +27,11 @@ services:
     security_opt:
       - no-new-privileges:true
 
-    # Provide temporary, nonpersistent storage for the crontab, Proton Pass
-    # session, and intermediate exports. Mode 1777 lets the backup user create
+    # Keep the Proton Pass session and intermediate exports in temporary storage.
+    # Mode 1777 lets the backup user create
     # files and limits deletion of other users' entries through the sticky bit.
     tmpfs:
       - /tmp:mode=1777
     volumes:
       - /path/to/proton-pass-backup:/backup
+      - /path/to/proton-pass-backup/config:/data

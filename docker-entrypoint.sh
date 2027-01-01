@@ -56,9 +56,21 @@ for field in "${fields[@]}"; do
     [[ $field =~ ^[0-9*/,-]+$ ]] || fail "Use numeric cron fields in BACKUP_SCHEDULE."
 done
 
-crontab=/tmp/proton-pass.crontab
+# Deployments without a /data mount can still run with a temporary crontab.
+config_dir=/tmp
+if [[ -d /data ]]; then
+    [[ -w /data && -x /data ]] || fail "Mount a directory at /data that PUID and PGID can write to."
+    config_dir=/data
+fi
+
+crontab="$config_dir/proton-pass.crontab"
+pending_crontab=$(mktemp "$config_dir/.proton-pass.crontab.XXXXXXXX") ||
+    fail "Could not create the generated crontab."
+trap 'rm -f -- "$pending_crontab"' EXIT
 printf '%s %s %s %s %s exec /usr/local/bin/docker-entrypoint.sh once\n' \
-    "${fields[@]}" > "$crontab"
-supercronic -test "$crontab" || fail "BACKUP_SCHEDULE is invalid."
+    "${fields[@]}" > "$pending_crontab"
+supercronic -test "$pending_crontab" || fail "BACKUP_SCHEDULE is invalid."
+mv -fT -- "$pending_crontab" "$crontab" || fail "Could not save the generated crontab."
+trap - EXIT
 printf 'Proton Pass backup schedule: %s (%s)\n' "$schedule" "$TZ"
 exec supercronic "$crontab"

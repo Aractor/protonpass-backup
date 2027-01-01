@@ -57,10 +57,11 @@ jobs:
           TZ: Etc/UTC
         run: |
           backup_dir="$(mktemp -d)"
+          mkdir "$backup_dir/config"
           export PUID="$(id -u)" PGID="$(id -g)"
           export BACKUP_SCHEDULE="$(date -u -d '+30 minutes' '+%-M %-H * * *')"
-          sed -i "s|/path/to/proton-pass-backup:/backup|$backup_dir:/backup|" compose.yaml
-          trap 'docker compose down; rmdir "$backup_dir"' EXIT
+          sed -i "s|/path/to/proton-pass-backup|$backup_dir|g" compose.yaml
+          trap 'docker compose down; rm -f -- "$backup_dir/config/proton-pass.crontab"; rmdir "$backup_dir/config" "$backup_dir"' EXIT
           docker compose config --quiet
           docker compose pull
           docker compose up -d --no-build
@@ -69,6 +70,9 @@ jobs:
             if [[ "$logs" == *'Proton Pass backup schedule:'* ]]; then
               status=$(docker compose ps --status running --services)
               [[ "$status" == proton-pass-backup ]]
+              docker compose down
+              grep -Fxq -- "$BACKUP_SCHEDULE exec /usr/local/bin/docker-entrypoint.sh once" \
+                "$backup_dir/config/proton-pass.crontab"
               exit
             fi
             sleep 1
