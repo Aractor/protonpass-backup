@@ -16,16 +16,19 @@ The `dev` image supports Linux AMD64 (`x86_64`), including AMD64 Unraid hosts.
 | `dev` | Current build from the `dev` branch. |
 | `sha-<commit>` | Build tagged with its full Git commit SHA. Use the SHA of a `dev` build to pin that version. |
 
-The image is hosted in a private GitHub Container Registry package. [Package page](https://github.com/users/Aractor/packages/container/package/protonpass-backup)
+The image is hosted on GitHub Container Registry. [Package page](https://github.com/users/Aractor/packages/container/package/protonpass-backup)
 
 ## Application setup
 
 ### Create a Proton Pass token
 
 1. Open **Settings → Access tokens → New token** in the Proton Pass app or browser extension. If that menu is unavailable in your client, use the web app. [Proton Pass web app](https://pass.proton.me/)
-2. Give the token a name, choose an expiration, and leave **Use for AI agent** off. Proton allows a token lifetime of up to one year.
-3. Select each vault you want to back up and grant **Viewer** access. One token can cover several vaults. Viewer access is sufficient for reading vault items and downloading attachments.
+2. Give the token a name, choose an expiration, and leave **Use for AI agent** off.
+3. Select each vault you want to back up and set its role to **Viewer**. This read-only role is sufficient for all backup operations, including attachment downloads. One token can cover several vaults.
 4. Copy the full token value into `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in your `.env` file. The container includes the Proton Pass CLI. [Proton access token guide](https://proton.me/support/pass-access-tokens)
+
+> [!WARNING]
+> Proton Pass tokens expire after the period you select, up to **one year**. Scheduled backups stop when the token expires. Renew or replace the token before that date, update `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env`, and run `docker compose up -d` to apply it. [Token expiration and reminders](#token-expiration)
 
 ### Prepare the backup directory
 
@@ -61,10 +64,7 @@ services:
       - /path/to/proton-pass-backup:/backup
 ```
 
-Sign in to GHCR with a GitHub account that has access to the package. At the password prompt, enter a **classic GitHub personal access token** with `read:packages`. [GitHub Container Registry authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
-
 ```bash
-docker login ghcr.io --username YOUR_GITHUB_USERNAME
 docker compose pull
 docker compose run --rm proton-pass-backup once
 ```
