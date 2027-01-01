@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 
 
 API_HOST = "pass-api.proton.me"
-APP_VERSION = "linux-pass-cli@2.8.1"
+APP_VERSION = "linux-pass-cli@2.8.2"
 SESSION_PATH = "/account/v4/personal-access-token/session"
 TOKEN_PATH = "/account/v4/personal-access-token/self"
 HOUR = 3600

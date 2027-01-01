@@ -12,12 +12,12 @@ RUN apt-get update \
 
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) arch=x86_64; hash=d7589cee24326cb8cf839636e979afcfcbbe6518ac6c8d5d903ec613104b1bfe ;; \
-      arm64) arch=aarch64; hash=b60f6c9dc65fe4a2ce3fab3b0cddf1832d902e3422d554f55549df4e1fe88a56 ;; \
+      amd64) arch=x86_64; hash=c23dd5acb5acbc66a6a19741c2e3f36080e949c2e753e23ecf4ced95b8cbe555 ;; \
+      arm64) arch=aarch64; hash=ea1b91740b65e153b5bda44b1b30fab7a8a98af8be24c290cb2fcd688918e1b1 ;; \
       *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     curl --fail --silent --show-error --location \
-      "https://proton.me/download/pass-cli/2.8.1/pass-cli-linux-$arch" \
+      "https://proton.me/download/pass-cli/2.8.2/pass-cli-linux-$arch" \
       --output /usr/local/bin/pass-cli; \
     printf '%s  %s\n' "$hash" /usr/local/bin/pass-cli | sha256sum --check --strict; \
     chmod 755 /usr/local/bin/pass-cli
