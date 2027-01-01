@@ -10,7 +10,7 @@ services:
       PROTON_PASS_PERSONAL_ACCESS_TOKEN: "${PROTON_PASS_PERSONAL_ACCESS_TOKEN:?Set the Proton Pass token}"
       INCLUDE_ATTACHMENTS: "${INCLUDE_ATTACHMENTS:-false}"
     restart: unless-stopped
-    # Keep the root filesystem read-only. /backup and /data are writable mounts.
+    # Keep the root filesystem read-only. The /backup mount holds the ZIPs.
     read_only: true
 
     # Prevent programs from gaining privileges when executed, including
@@ -18,11 +18,10 @@ services:
     security_opt:
       - no-new-privileges:true
 
-    # Keep the Proton Pass session and intermediate exports in temporary storage.
+    # Keep the active crontab, Proton Pass session, and intermediate exports in temporary storage.
     # Mode 1777 lets the backup user create
     # files and limits deletion of other users' entries through the sticky bit.
     tmpfs:
       - /tmp:mode=1777
     volumes:
       - /path/to/proton-pass-backup:/backup
-      - /path/to/proton-pass-backup/config:/data

@@ -61,7 +61,7 @@ jobs:
           export PUID="$(id -u)" PGID="$(id -g)"
           export BACKUP_SCHEDULE="$(date -u -d '+30 minutes' '+%-M %-H * * *')"
           sed -i "s|/path/to/proton-pass-backup|$backup_dir|g" compose.yaml
-          trap 'docker compose down; sudo rm -f -- "$backup_dir/config/proton-pass.crontab"; sudo rmdir "$backup_dir/config" "$backup_dir" "$test_dir"' EXIT
+          trap 'docker compose down; sudo rmdir "$backup_dir" "$test_dir"' EXIT
           docker compose config --quiet
           docker compose pull
           docker compose up -d --no-build
@@ -70,11 +70,18 @@ jobs:
             if [[ "$logs" == *'Proton Pass backup schedule:'* ]]; then
               status=$(docker compose ps --status running --services)
               [[ "$status" == proton-pass-backup ]]
+              docker compose exec -T --user "$PUID:$PGID" proton-pass-backup bash -eu -c '
+                mapfile -d "" -t args < /proc/1/cmdline
+                [[ ${args[0]} == supercronic ]]
+                crontab=${args[1]}
+                [[ $crontab == /tmp/proton-pass-scheduler.*/proton-pass.crontab ]]
+                [[ $(stat -c "%a" "${crontab%/*}") == 700 ]]
+                [[ $(stat -c "%a" "$crontab") == 600 ]]
+                grep -Fxq -- "$BACKUP_SCHEDULE exec /usr/local/bin/docker-entrypoint.sh once" "$crontab"
+                ! mountpoint -q /data
+              '
               docker compose down
               [[ $(stat -c '%u:%g' "$backup_dir") == "$PUID:$PGID" ]]
-              [[ $(stat -c '%u:%g' "$backup_dir/config") == "$PUID:$PGID" ]]
-              grep -Fxq -- "$BACKUP_SCHEDULE exec /usr/local/bin/docker-entrypoint.sh once" \
-                "$backup_dir/config/proton-pass.crontab"
               exit
             fi
             sleep 1
