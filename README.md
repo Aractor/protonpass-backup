@@ -3,7 +3,7 @@
 Proton Pass Backup exports your vaults on a schedule using the Proton Pass CLI. Each run writes a UTC-timestamped ZIP, such as `20261217T031500Z.zip`, with a separate Proton Pass import ZIP for each vault. Items shared directly with the token are grouped in a separate **Shared with me** ZIP.
 
 > [!WARNING]
-> The ZIPs contain **unencrypted vault data**. Keep the backup directory private.
+> The outer ZIP is encrypted with AES-256. Keep the export password somewhere you can access without Proton Pass. Older backups created before encryption was added may contain plaintext vault data.
 
 ## Supported architectures
 
@@ -40,6 +40,8 @@ Choose a private directory on your Unraid host and map it to `/backup`. The host
 
 Save the DEV Compose template and environment example in the same directory. Copy `.env.example` to `.env`, set your token and schedule, and protect it with `chmod 600 .env`. Users with access to Docker can read the container’s environment. [Compose template](https://github.com/Aractor/protonpass-backup/blob/dev/compose.yaml) · [Environment example](https://github.com/Aractor/protonpass-backup/blob/dev/.env.example)
 
+Generate an export password with `openssl rand -hex 32` and put the result in `EXPORT_ENCRYPTION_PASSWORD` in `.env`. Save the password for as long as you keep backups encrypted with it. Changing it applies to future backups.
+
 Replace `/path/to/proton-pass-backup` with the host directory where you want to save ZIPs.
 
 ```yaml
@@ -53,6 +55,7 @@ services:
       TZ: "${TZ:-Etc/UTC}"
       BACKUP_SCHEDULE: "${BACKUP_SCHEDULE:-15 3 * * *}"
       PROTON_PASS_PERSONAL_ACCESS_TOKEN: "${PROTON_PASS_PERSONAL_ACCESS_TOKEN:?Set the Proton Pass token}"
+      EXPORT_ENCRYPTION_PASSWORD: "${EXPORT_ENCRYPTION_PASSWORD:?Set EXPORT_ENCRYPTION_PASSWORD. Generate one with openssl rand -hex 32.}"
       INCLUDE_ATTACHMENTS: "${INCLUDE_ATTACHMENTS:-false}"
     restart: unless-stopped
     read_only: true
@@ -95,6 +98,7 @@ A manual run shows progress in the terminal. Scheduled runs show the same progre
 | `TZ` | `Etc/UTC` | Time zone for the schedule, such as `America/Los_Angeles`. Archive filenames use UTC. |
 | `BACKUP_SCHEDULE` | `15 3 * * *` | Five-field numeric cron expression. Runs daily at 3:15 a.m. in `TZ` by default. |
 | `PROTON_PASS_PERSONAL_ACCESS_TOKEN` | Required | Full Proton Pass token value. Replace the example placeholder with your own token. |
+| `EXPORT_ENCRYPTION_PASSWORD` | Required | Password for the outer AES-256 ZIP. Generate it with `openssl rand -hex 32`. |
 | `INCLUDE_ATTACHMENTS` | `false` | Set to `true` to include attachments. |
 | `/backup` | Bind mount | Host directory where the container saves completed ZIPs. |
 
@@ -108,7 +112,7 @@ To renew access, update `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env` with the r
 
 ## Restore a vault
 
-1. Extract the timestamped outer ZIP to find the individual vault ZIPs.
+1. Open the outer ZIP with an AES ZIP tool such as 7-Zip and enter the export password. Extract the individual vault ZIPs and `vaults.json`, which maps the numbered files to vault names.
 2. Open **Import** in Proton Pass and choose **Proton Pass** as the source.
 3. Upload the vault ZIP directly. [Proton Pass import guide](https://proton.me/support/pass-import)
 

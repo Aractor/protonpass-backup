@@ -8,6 +8,7 @@ services:
       BACKUP_SCHEDULE: "${BACKUP_SCHEDULE:-15 3 * * *}"
       TZ: "${TZ:-Etc/UTC}"
       PROTON_PASS_PERSONAL_ACCESS_TOKEN: "${PROTON_PASS_PERSONAL_ACCESS_TOKEN:?Set the Proton Pass token}"
+      EXPORT_ENCRYPTION_PASSWORD: "${EXPORT_ENCRYPTION_PASSWORD:?Set EXPORT_ENCRYPTION_PASSWORD. Generate one with openssl rand -hex 32.}"
       INCLUDE_ATTACHMENTS: "${INCLUDE_ATTACHMENTS:-false}"
     restart: unless-stopped
     # Keep the root filesystem read-only. The /backup mount holds the ZIPs.

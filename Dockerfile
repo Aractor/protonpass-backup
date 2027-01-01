@@ -26,7 +26,7 @@ FROM debian:trixie-slim
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        ca-certificates libssl3t64 python3 tzdata util-linux \
+        ca-certificates libssl3t64 python3 python3-pyzipper tzdata util-linux \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=proton-cli /usr/local/bin/pass-cli /usr/local/bin/pass-cli

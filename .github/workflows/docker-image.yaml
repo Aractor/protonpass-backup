@@ -56,6 +56,7 @@ jobs:
         if: github.ref == 'refs/heads/dev'
         env:
           PROTON_PASS_PERSONAL_ACCESS_TOKEN: smoke-test-placeholder
+          EXPORT_ENCRYPTION_PASSWORD: smoke-test-export-password
           TZ: Etc/UTC
         run: |
           test_dir="$(mktemp -d)"
@@ -89,22 +90,46 @@ jobs:
                 ! mountpoint -q /data
               '
               docker compose exec -T --user "$PUID:$PGID" proton-pass-backup python3 -I - <<'PY'
+          import io
+          import json
+          import os
           import runpy
           from pathlib import Path
           from tempfile import TemporaryDirectory
           from zipfile import ZipFile
 
-          publish = runpy.run_path("/usr/local/bin/package-vaults.py")["publish_archive"]
+          import pyzipper
+
+          packager = runpy.run_path("/usr/local/bin/package-vaults.py")
+          password = os.environ["EXPORT_ENCRYPTION_PASSWORD"].encode()
           with TemporaryDirectory(dir="/backup") as directory:
               backup = Path(directory)
+              source = Path("/tmp") / "proton-pass-smoke-export.html"
+              vault = {"id": "v1", "share_id": "s1", "name": "Test vault", "description": ""}
+              data = {"version": 2, "vaults": [vault], "items": []}
+              source.write_text("\n".join(
+                  f"<script>const __{key}_JSON = {json.dumps(json.dumps(value))};</script>"
+                  for key, value in (("META", {"encrypted": False}), ("PAYLOAD", data))
+              ))
               with TemporaryDirectory(dir=backup) as staging:
                   staged = Path(staging) / "backup.zip"
-                  with ZipFile(staged, "x") as archive:
-                      archive.writestr("fixture.txt", "publish check")
+                  packager["package"](source, staged, password)
                   destination = backup / "published.zip"
-                  publish(staged, destination)
-              with ZipFile(destination) as archive:
-                  assert archive.read("fixture.txt") == b"publish check"
+                  packager["publish_archive"](staged, destination)
+              with pyzipper.AESZipFile(str(destination)) as archive:
+                  assert all(entry.flag_bits & 1 and entry.wz_aes_strength == 3 for entry in archive.infolist())
+                  for wrong_password in (None, b"wrong password"):
+                      archive.setpassword(wrong_password)
+                      try:
+                          archive.read("001-vault.zip")
+                      except RuntimeError:
+                          pass
+                      else:
+                          raise AssertionError("Archive was readable without the correct password")
+                  archive.setpassword(password)
+                  assert json.loads(archive.read("vaults.json")) == {"001-vault.zip": "Test vault"}
+                  with ZipFile(io.BytesIO(archive.read("001-vault.zip"))) as vault_zip:
+                      assert json.loads(vault_zip.read("Proton Pass/data.json"))["vaults"]["v1"]["name"] == "Test vault"
           PY
               docker compose down
               [[ $(stat -c '%u:%g' "$backup_dir") == "$PUID:$PGID" ]]

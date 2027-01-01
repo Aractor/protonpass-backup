@@ -14,6 +14,9 @@ pass_cli=${2:-pass-cli}
 [[ $backup_dir == /* && -d $backup_dir && -w $backup_dir && -x $backup_dir ]] ||
     fail "Use an existing, writable absolute backup directory."
 [[ -n ${PROTON_PASS_PERSONAL_ACCESS_TOKEN:-} ]] || fail "Set PROTON_PASS_PERSONAL_ACCESS_TOKEN."
+[[ -n ${EXPORT_ENCRYPTION_PASSWORD:-} ]] ||
+    fail "Set EXPORT_ENCRYPTION_PASSWORD. Generate one with: openssl rand -hex 32"
+export -n EXPORT_ENCRYPTION_PASSWORD
 command -v "$pass_cli" >/dev/null || fail "Install pass-cli or supply its path."
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 
@@ -73,7 +76,8 @@ staging_dir=$(mktemp -d "${backup_dir%/}/.proton-pass.XXXXXXXX") ||
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
 destination="${backup_dir%/}/$timestamp.zip"
 printf 'Proton Pass backup: Packaging the backup ZIP.\n'
-if ! python3 -I "$script_dir/package-vaults.py" "$archive" "$staging_dir/backup.zip" "$destination"; then
+if ! EXPORT_ENCRYPTION_PASSWORD="$EXPORT_ENCRYPTION_PASSWORD" \
+    python3 -I "$script_dir/package-vaults.py" "$archive" "$staging_dir/backup.zip" "$destination"; then
     fail "Could not package or publish the Proton Pass export."
 fi
 printf 'Proton Pass backup saved to %s\n' "$destination"

@@ -42,6 +42,8 @@ fi
 
 [[ -n ${PROTON_PASS_PERSONAL_ACCESS_TOKEN:-} ]] ||
     fail "Set PROTON_PASS_PERSONAL_ACCESS_TOKEN."
+[[ -n ${EXPORT_ENCRYPTION_PASSWORD:-} ]] ||
+    fail "Set EXPORT_ENCRYPTION_PASSWORD. Generate one with: openssl rand -hex 32"
 case "${INCLUDE_ATTACHMENTS-false}" in
     true|false) ;;
     *) fail "INCLUDE_ATTACHMENTS must be true or false." ;;
@@ -109,9 +111,10 @@ if [[ -d /data ]]; then
     mv -fT -- "$pending_record" /data/proton-pass.crontab ||
         fail "Could not save the schedule record."
 fi
-PROTON_PASS_TOKEN_EXPIRES_AT=$(python3 -I /usr/local/bin/token-expiration.py discover) ||
+PROTON_PASS_TOKEN_EXPIRES_AT=$(env -u EXPORT_ENCRYPTION_PASSWORD python3 -I /usr/local/bin/token-expiration.py discover) ||
     fail "Could not determine the Proton token expiration."
 export PROTON_PASS_TOKEN_EXPIRES_AT
 printf 'Proton Pass backup schedule: %s (%s)\n' "$schedule" "$TZ"
-env -u PROTON_PASS_PERSONAL_ACCESS_TOKEN python3 -I /usr/local/bin/token-expiration.py monitor &
+env -u PROTON_PASS_PERSONAL_ACCESS_TOKEN -u EXPORT_ENCRYPTION_PASSWORD \
+    python3 -I /usr/local/bin/token-expiration.py monitor &
 exec supercronic "$crontab"

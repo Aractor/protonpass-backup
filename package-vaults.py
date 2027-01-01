@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+import pyzipper
+
 
 def read_viewer_value(html, name):
     # The CLI embeds JSON inside a JavaScript string literal. Read it as data.
@@ -118,7 +120,7 @@ def write_attachment(archive, attachment, item_number, file_number):
     return filename
 
 
-def package(source, destination):
+def package(source, destination, password):
     html = source.read_text(encoding="utf-8")
     meta = read_viewer_value(html, "__META_JSON")
     data = read_viewer_value(html, "__PAYLOAD_JSON")
@@ -150,13 +152,16 @@ def package(source, destination):
             raise ValueError("Folder references an unknown vault")
         folders[share_id].append(folder)
 
-    with ZipFile(destination, "x") as bundle:
+    with pyzipper.AESZipFile(str(destination), "x") as bundle:
+        bundle.setencryption(pyzipper.WZ_AES, nbits=256)
+        bundle.setpassword(password)
+        vault_index = {}
         for number, vault in enumerate(vaults, 1):
             print(f"Proton Pass backup: Packaging vault {number} of {len(vaults)}.", flush=True)
             key = vault_key(vault)
             vault_items = items[key]
-            slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", vault["name"]).strip("-")[:64]
-            name = f"{number:03d}-{slug or 'vault'}.zip"
+            name = f"{number:03d}-vault.zip"
+            vault_index[name] = vault["name"]
             with tempfile.TemporaryDirectory(dir=source.parent) as directory:
                 inner = Path(directory) / "vault.zip"
                 with ZipFile(inner, "x", compression=ZIP_DEFLATED) as archive:
@@ -179,7 +184,8 @@ def package(source, destination):
                     }
                     export = {"version": "1.43.0", "vaults": {key[0]: entry}}
                     archive.writestr("Proton Pass/data.json", json.dumps(export, ensure_ascii=False))
-                bundle.write(inner, name)
+                bundle.write(str(inner), name)
+        bundle.writestr("vaults.json", json.dumps(vault_index, ensure_ascii=False))
 
 
 def publish_archive(staged, destination):
@@ -212,9 +218,12 @@ def publish_archive(staged, destination):
 
 
 if __name__ == "__main__":
+    password = os.environ.get("EXPORT_ENCRYPTION_PASSWORD")
+    if not password:
+        sys.exit("Set EXPORT_ENCRYPTION_PASSWORD. Generate one with: openssl rand -hex 32")
     try:
         source, staged, destination = map(Path, sys.argv[1:])
-        package(source, staged)
+        package(source, staged, password.encode("utf-8"))
     except (KeyError, OSError, OverflowError, TypeError, ValueError):
         # A parser exception can include export contents. Do not print it.
         sys.exit("Could not read or package the Proton Pass HTML export.")
