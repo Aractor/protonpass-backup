@@ -52,6 +52,8 @@ Open the new ZIP in the backup directory you mounted and check that it contains 
 
 The one-off command prints live progress in your terminal. Scheduled runs write the same progress to the container logs.
 
+At startup, scheduled mode looks up the token expiration with Proton and keeps it in memory. Container logs warn at 30 days, 7 days, and daily during the final week. After expiration, they warn hourly and scheduled backups are skipped. Proton uses the same rejection for expired, revoked, and invalid tokens. The scheduler skips backups for all three. If expiration cannot be verified due to a temporary API failure, scheduled backups wait for the lookup to succeed.
+
 ```bash
 docker compose up -d
 docker compose logs -f proton-pass-backup

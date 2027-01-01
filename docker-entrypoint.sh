@@ -55,13 +55,20 @@ fi
     fail "Mount a directory at /backup that PUID and PGID can write to."
 
 case "${1:-schedule}" in
+    scheduled)
+        expiration=${PROTON_PASS_TOKEN_EXPIRES_AT:-}
+        if [[ ! $expiration =~ ^[1-9][0-9]{0,11}$ ]] || (( $(date -u +%s) >= expiration )); then
+            exit 0
+        fi
+        exec /usr/local/bin/proton-pass-backup.sh "$backup_dir" /usr/local/bin/pass-cli
+        ;;
     once)
         exec /usr/local/bin/proton-pass-backup.sh "$backup_dir" /usr/local/bin/pass-cli
         ;;
     schedule)
         ;;
     *)
-        fail "Expected 'schedule' or 'once'."
+        fail "Expected 'schedule', 'scheduled', or 'once'."
         ;;
 esac
 
@@ -89,7 +96,7 @@ cleanup_schedule() {
     [[ -z $pending_record ]] || rm -f -- "$pending_record"
 }
 trap cleanup_schedule EXIT
-printf '%s %s %s %s %s exec /usr/local/bin/docker-entrypoint.sh once\n' \
+printf '%s %s %s %s %s exec /usr/local/bin/docker-entrypoint.sh scheduled\n' \
     "${fields[@]}" > "$crontab"
 supercronic -test "$crontab" || fail "BACKUP_SCHEDULE is invalid."
 
@@ -102,5 +109,9 @@ if [[ -d /data ]]; then
     mv -fT -- "$pending_record" /data/proton-pass.crontab ||
         fail "Could not save the schedule record."
 fi
+PROTON_PASS_TOKEN_EXPIRES_AT=$(python3 -I /usr/local/bin/token-expiration.py discover) ||
+    fail "Could not determine the Proton token expiration."
+export PROTON_PASS_TOKEN_EXPIRES_AT
 printf 'Proton Pass backup schedule: %s (%s)\n' "$schedule" "$TZ"
+env -u PROTON_PASS_PERSONAL_ACCESS_TOKEN python3 -I /usr/local/bin/token-expiration.py monitor &
 exec supercronic "$crontab"

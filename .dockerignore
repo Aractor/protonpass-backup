@@ -4,3 +4,4 @@
 !proton-pass-backup.sh
 !package-vaults.py
 !export-progress.py
+!token-expiration.py
