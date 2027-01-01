@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, dev]
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -145,6 +147,29 @@ jobs:
           release="$IMAGE:$RELEASE_TAG"
           docker buildx imagetools create --tag "$release" "$source"
           source_manifest=$(docker buildx imagetools inspect --raw "$source")
+          release_manifest=$(docker buildx imagetools inspect --raw "$release")
+          [[ "$source_manifest" == "$release_manifest" ]]
+          docker buildx imagetools inspect "$release"
+  publish-release-tag:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IMAGE: ghcr.io/aractor/protonpass-backup
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Sign in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Tag the published release image
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          source="$IMAGE:sha-$GITHUB_SHA"
+          release="$IMAGE:${GITHUB_REF_NAME#v}"
+          source_manifest=$(docker buildx imagetools inspect --raw "$source")
+          docker buildx imagetools create --tag "$release" "$source"
           release_manifest=$(docker buildx imagetools inspect --raw "$release")
           [[ "$source_manifest" == "$release_manifest" ]]
           docker buildx imagetools inspect "$release"

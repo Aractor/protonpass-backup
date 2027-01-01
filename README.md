@@ -3,7 +3,7 @@
 Proton Pass Backup exports your vaults on a schedule using the Proton Pass CLI. Each run writes a UTC-timestamped ZIP, such as `20261217T031500Z.zip`, with a separate Proton Pass import ZIP for each vault. Items shared directly with the token are grouped in a separate **Shared with me** ZIP.
 
 > [!CAUTION]
-> The current `latest` image writes plaintext ZIPs. The current `dev` image encrypts the outer ZIP with AES-256 and requires an export password. Keep all backup files private, and keep the password somewhere you can access without Proton Pass.
+> Proton Pass Backup 1.0.0 encrypts the outer ZIP with AES-256 and requires an export password. Keep your backup directory private and store the password somewhere you can access without Proton Pass. ZIPs made by older images may contain plaintext vault data.
 
 ## Supported architectures
 
@@ -13,7 +13,8 @@ Main-branch releases support Linux AMD64 (`x86_64`, including Unraid) and ARM64 
 
 | Tag | Description |
 | --- | --- |
-| `latest` | Current release from `main`. |
+| `latest` | Current stable release. |
+| `1.0.0` | Proton Pass Backup 1.0.0 for Linux AMD64 and ARM64. |
 | `dev` | Current development build from `dev`. |
 | `sha-<commit>` | A specific published build pinned by its full Git commit SHA. |
 
@@ -44,11 +45,12 @@ Save the Compose template and environment example for the image you want to run.
 | Image tag | Compose template | Environment example |
 | --- | --- | --- |
 | `latest` | [Main Compose template](https://github.com/Aractor/protonpass-backup/blob/main/compose.yaml) | [Main environment example](https://github.com/Aractor/protonpass-backup/blob/main/.env.example) |
+| `1.0.0` | [Version 1.0.0 Compose template](https://github.com/Aractor/protonpass-backup/blob/v1.0.0/compose.yaml) | [Version 1.0.0 environment example](https://github.com/Aractor/protonpass-backup/blob/v1.0.0/.env.example) |
 | `dev` | [DEV Compose template](https://github.com/Aractor/protonpass-backup/blob/dev/compose.yaml) | [DEV environment example](https://github.com/Aractor/protonpass-backup/blob/dev/.env.example) |
 
-Copy `.env.example` to `.env`, set your token and schedule, and protect it with `chmod 600 .env`. Users with access to Docker can read the container environment. Replace `/path/to/proton-pass-backup` in Compose with the host directory where you want to save ZIPs.
+Copy `.env.example` to `.env`, set your token and schedule, and protect it with `chmod 600 .env`. Set `PROTON_PASS_BACKUP_TAG=1.0.0` to pin the release or `PROTON_PASS_BACKUP_TAG=dev` to follow development builds. Users with access to Docker can read the container environment. Replace `/path/to/proton-pass-backup` in Compose with the host directory where you want to save ZIPs.
 
-For encrypted DEV backups, generate an export password with `openssl rand -hex 32` and put the result in `EXPORT_ENCRYPTION_PASSWORD` in `.env`. Save the password for as long as you keep backups encrypted with it. Changing it applies to future backups.
+Generate an export password with `openssl rand -hex 32` and put the result in `EXPORT_ENCRYPTION_PASSWORD` in `.env`. Save the password for as long as you keep backups encrypted with it. Changing it applies to future backups.
 
 ```bash
 docker compose pull
@@ -76,13 +78,13 @@ A manual run shows progress in the terminal. Scheduled runs show the same progre
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `PROTON_PASS_BACKUP_TAG` | `latest` on main, `dev` on DEV | Image tag. To pin a commit, use a matching branch template and set this to its published SHA tag. |
+| `PROTON_PASS_BACKUP_TAG` | `latest` | Image tag. Use a release version or a published `sha-<commit>` tag to pin a build. |
 | `PUID` | `99` | Numeric user ID for the scheduler and backups. |
 | `PGID` | `100` | Numeric group ID for the scheduler and backups. |
 | `TZ` | `Etc/UTC` | Time zone for the schedule, such as `America/Los_Angeles`. Archive filenames use UTC. |
 | `BACKUP_SCHEDULE` | `15 3 * * *` | Five-field numeric cron expression. Runs daily at 3:15 a.m. in `TZ` by default. |
 | `PROTON_PASS_PERSONAL_ACCESS_TOKEN` | Required | Full Proton Pass token value. Replace the example placeholder with your own token. |
-| `EXPORT_ENCRYPTION_PASSWORD` | Required on DEV | Password for the outer AES-256 ZIP. Generate it with `openssl rand -hex 32`. |
+| `EXPORT_ENCRYPTION_PASSWORD` | Required | Password for the outer AES-256 ZIP. Generate it with `openssl rand -hex 32`. |
 | `INCLUDE_ATTACHMENTS` | `false` | Set to `true` to include attachments. |
 | `/backup` | Bind mount | Host directory where the container saves completed ZIPs. |
 
@@ -96,7 +98,7 @@ To renew access, update `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env` with the r
 
 ## Restore a vault
 
-1. Open the outer ZIP and extract the individual vault ZIPs. For encrypted DEV backups, use an AES-capable tool such as 7-Zip, enter the export password, and check `vaults.json` for the vault names.
+1. Open the outer ZIP and extract the individual vault ZIPs. For encrypted backups, use an AES-capable tool such as 7-Zip, enter the export password, and check `vaults.json` for the vault names.
 2. Open **Import** in Proton Pass and choose **Proton Pass** as the source.
 3. Upload the vault ZIP directly. [Proton Pass import guide](https://proton.me/support/pass-import)
 
@@ -113,4 +115,4 @@ To change only the schedule or time zone, edit `.env` and run `docker compose up
 
 ## Release workflow
 
-Make changes on `dev` first. Advance `main` only to commits already on `dev`. Every build gets a commit SHA tag. Main releases become `latest` after the Compose deployment check passes.
+Make changes on `dev` first. Advance `main` only to commits already on `dev`. Every build gets a commit SHA tag. Main builds become `latest` after the Compose deployment check passes. Publishing a stable GitHub release also tags its verified image with the release version.
