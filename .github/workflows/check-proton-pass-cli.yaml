@@ -1,0 +1,90 @@
+name: Check for Proton Pass CLI updates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/check-proton-pass-cli.yaml
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check for updates without opening an issue
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: proton-pass-cli-update-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the development pin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Compare versions and report a new release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+          ISSUE_ASSIGNEE: Aractor
+        run: |
+          set -euo pipefail
+          manifest_url=https://proton.me/download/pass-cli/versions.json
+          manifest=$(curl --fail --silent --show-error --location --proto '=https' \
+            --proto-redir '=https' --max-time 30 --retry 2 "$manifest_url")
+          versions=$(python3 -c '
+          import json, re, sys
+          from pathlib import Path
+
+          pins = set(re.findall(r"https://proton\.me/download/pass-cli/(\d+\.\d+\.\d+)/pass-cli-linux-", Path("Dockerfile").read_text()))
+          latest = json.load(sys.stdin)["passCliVersions"]["version"]
+          if len(pins) != 1 or not isinstance(latest, str) or not re.fullmatch(r"\d+\.\d+\.\d+", latest):
+              sys.exit("Expected exactly one stable CLI version in the Dockerfile and release manifest.")
+          pinned = pins.pop()
+          is_newer = tuple(map(int, latest.split("."))) > tuple(map(int, pinned.split(".")))
+          print(pinned, latest, "new" if is_newer else "current")
+          ' <<< "$manifest")
+          read -r pinned latest result <<< "$versions"
+          printf 'DEV pins v%s. Proton publishes v%s.\n' "$pinned" "$latest"
+          if [[ "$result" == current ]]; then
+            exit 0
+          fi
+
+          title="Update Proton Pass CLI to v$latest"
+          titles=$(gh api --paginate "repos/$GH_REPO/issues?state=all&per_page=100" \
+            --jq '.[] | select(has("pull_request") | not) | .title')
+          if grep -Fxq -- "$title" <<< "$titles"; then
+            printf 'An issue already exists for v%s.\n' "$latest"
+            exit 0
+          fi
+          if [[ "$DRY_RUN" == true ]]; then
+            printf 'Dry run would open an issue for v%s and assign it to %s.\n' "$latest" "$ISSUE_ASSIGNEE"
+            exit 0
+          fi
+
+          body_file=$(mktemp)
+          trap 'rm -f -- "$body_file"' EXIT
+          cat > "$body_file" <<EOF
+          Proton released CLI **v$latest**. The development Dockerfile currently pins **v$pinned**.
+
+          - Update the Dockerfile pin and both Linux SHA-256 checksums from the manifest.
+          - Update the token expiration helper's CLI API version header.
+          - Verify the DEV image before promoting the update.
+
+          [Release notes](https://github.com/protonpass/pass-cli/releases/tag/$latest) · [Proton download manifest]($manifest_url)
+          EOF
+          issue_url=$(gh issue create --title "$title" --assignee "$ISSUE_ASSIGNEE" --body-file "$body_file")
+          assignees=$(gh issue view "$issue_url" --json assignees --jq '.assignees[].login')
+          grep -Fxiq -- "$ISSUE_ASSIGNEE" <<< "$assignees"
+          printf 'Created %s and assigned it to %s.\n' "$issue_url" "$ISSUE_ASSIGNEE"
