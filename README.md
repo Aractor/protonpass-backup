@@ -7,14 +7,15 @@ Proton Pass Backup exports your vaults on a schedule using the Proton Pass CLI. 
 
 ## Supported architectures
 
-The `dev` image supports Linux AMD64 (`x86_64`), including AMD64 Unraid hosts.
+Main-branch images support Linux AMD64 (`x86_64`, including Unraid) and ARM64 (`aarch64`). DEV builds support Linux AMD64.
 
 ## Version tags
 
 | Tag | Description |
 | --- | --- |
-| `dev` | Current build from the `dev` branch. |
-| `sha-<commit>` | Build tagged with its full Git commit SHA. Use the SHA of a `dev` build to pin that version. |
+| `latest` | Current release from `main`. This is the default in Compose. |
+| `dev` | Current development build from `dev`. |
+| `sha-<commit>` | Image for a specific full Git commit SHA. Use this tag to pin an available build. |
 
 The image is hosted in a private GitHub Container Registry package. [Package page](https://github.com/users/Aractor/packages/container/package/protonpass-backup)
 
@@ -35,14 +36,14 @@ Choose a private directory on your Unraid host and map it to `/backup`. The host
 
 ### Docker Compose
 
-Save the DEV Compose template and environment example in the same directory. Copy `.env.example` to `.env`, set your token and schedule, and protect it with `chmod 600 .env`. Users with access to Docker can read the container’s environment. [Compose template](https://github.com/Aractor/protonpass-backup/blob/dev/compose.yaml) · [Environment example](https://github.com/Aractor/protonpass-backup/blob/dev/.env.example)
+Save the main-branch Compose template and environment example in the same directory. Set `PROTON_PASS_BACKUP_TAG` in `.env` to select another tag. Copy `.env.example` to `.env`, set your token and schedule, and protect it with `chmod 600 .env`. Users with access to Docker can read the container’s environment. [Compose template](https://github.com/Aractor/protonpass-backup/blob/main/compose.yaml) · [Environment example](https://github.com/Aractor/protonpass-backup/blob/main/.env.example)
 
 Replace `/path/to/proton-pass-backup` with the host directory where you want to save ZIPs.
 
 ```yaml
 services:
   proton-pass-backup:
-    image: ghcr.io/aractor/protonpass-backup:dev
+    image: "ghcr.io/aractor/protonpass-backup:${PROTON_PASS_BACKUP_TAG:-latest}"
     pull_policy: always
     environment:
       PUID: "${PUID:-99}"
@@ -90,6 +91,7 @@ A manual run shows progress in the terminal. Scheduled runs show the same progre
 
 | Setting | Default | Description |
 | --- | --- | --- |
+| `PROTON_PASS_BACKUP_TAG` | `latest` | Container image tag. See [Version tags](#version-tags). |
 | `PUID` | `99` | Numeric user ID for the scheduler and backups. |
 | `PGID` | `100` | Numeric group ID for the scheduler and backups. |
 | `TZ` | `Etc/UTC` | Time zone for the schedule, such as `America/Los_Angeles`. Archive filenames use UTC. |
@@ -121,4 +123,4 @@ docker compose pull
 docker compose up -d
 ```
 
-To change only the schedule or time zone, edit `.env` and run `docker compose up -d` to apply the new settings.
+To switch image tags, edit `PROTON_PASS_BACKUP_TAG` in `.env` and run the same commands. To change only the schedule or time zone, edit `.env` and run `docker compose up -d`.
