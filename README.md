@@ -48,6 +48,8 @@ docker compose run --rm proton-pass-backup once
 
 Open the new ZIP in the backup directory you mounted and check that it contains a ZIP for each vault you expected. Test an import before relying on scheduled backups. Then start the scheduler.
 
+The one-off command prints live progress in your terminal. Scheduled runs write the same progress to the container logs.
+
 ```bash
 docker compose up -d
 docker compose logs -f proton-pass-backup

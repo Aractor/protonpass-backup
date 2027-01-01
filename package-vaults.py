@@ -152,6 +152,7 @@ def package(source, destination):
 
     with ZipFile(destination, "x") as bundle:
         for number, vault in enumerate(vaults, 1):
+            print(f"Proton Pass backup: Packaging vault {number} of {len(vaults)}.", flush=True)
             key = vault_key(vault)
             vault_items = items[key]
             slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", vault["name"]).strip("-")[:64]

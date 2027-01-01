@@ -3,3 +3,4 @@
 !docker-entrypoint.sh
 !proton-pass-backup.sh
 !package-vaults.py
+!export-progress.py
