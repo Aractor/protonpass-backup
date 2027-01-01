@@ -1,6 +1,6 @@
 services:
   proton-pass-backup:
-    image: ghcr.io/aractor/protonpass-backup:dev
+    image: "ghcr.io/aractor/protonpass-backup:${PROTON_PASS_BACKUP_TAG:-dev}"
     pull_policy: always
     environment:
       PUID: "${PUID:-99}"
