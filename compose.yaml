@@ -13,17 +13,6 @@ services:
     # Keep the root filesystem read-only. /backup and /data are writable mounts.
     read_only: true
 
-    # Drop Docker's default Linux capabilities.
-    cap_drop:
-      - ALL
-    # Let the startup script switch from root to PUID and PGID and clear
-    # supplementary groups. CHOWN lets it initialize fresh bind-mount directories.
-    # The scheduler and backup run as the configured account.
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
-
     # Prevent programs from gaining privileges when executed, including
     # through setuid binaries or file capabilities.
     security_opt:
