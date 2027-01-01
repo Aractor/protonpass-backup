@@ -22,7 +22,7 @@ Each container uses one token and backs up the vaults that token can access. The
 
 Save the [Docker Compose template](compose.yaml) and [`.env.example`](.env.example) from `dev` in the same directory on your Unraid host. The template pulls `ghcr.io/aractor/protonpass-backup:dev` for Linux AMD64.
 
-In `compose.yaml`, replace `/path/to/proton-pass-backup` with your Unraid backup directory. `/backup` holds the ZIP archives. On first startup, the container assigns a fresh Docker-created backup directory to `PUID:PGID`. If you reuse a populated directory, make it writable by the configured user. The backup filesystem must support hard links for atomic publication.
+In `compose.yaml`, replace `/path/to/proton-pass-backup` with your Unraid backup directory. `/backup` holds the ZIP archives. On first startup, the container assigns a fresh Docker-created backup directory to `PUID:PGID`. If you reuse a populated directory, make it writable by the configured user. The backup filesystem must support hard links and flushing files and directories with `fsync`.
 
 The container generates its active scheduler crontab in a private directory under `/tmp`, alongside other temporary files such as the Proton Pass session and intermediate exports. Older deployments can remove the `/data` mount. With a writable `/data` mount, the container also saves a copy of the schedule there for reference.
 

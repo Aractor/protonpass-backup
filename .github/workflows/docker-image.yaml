@@ -80,6 +80,24 @@ jobs:
                 grep -Fxq -- "$BACKUP_SCHEDULE exec /usr/local/bin/docker-entrypoint.sh once" "$crontab"
                 ! mountpoint -q /data
               '
+              docker compose exec -T --user "$PUID:$PGID" proton-pass-backup python3 -I - <<'PY'
+          import runpy
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from zipfile import ZipFile
+
+          publish = runpy.run_path("/usr/local/bin/package-vaults.py")["publish_archive"]
+          with TemporaryDirectory(dir="/backup") as directory:
+              backup = Path(directory)
+              with TemporaryDirectory(dir=backup) as staging:
+                  staged = Path(staging) / "backup.zip"
+                  with ZipFile(staged, "x") as archive:
+                      archive.writestr("fixture.txt", "publish check")
+                  destination = backup / "published.zip"
+                  publish(staged, destination)
+              with ZipFile(destination) as archive:
+                  assert archive.read("fixture.txt") == b"publish check"
+          PY
               docker compose down
               [[ $(stat -c '%u:%g' "$backup_dir") == "$PUID:$PGID" ]]
               exit

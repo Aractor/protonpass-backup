@@ -182,6 +182,35 @@ def package(source, destination):
                 bundle.write(inner, name)
 
 
+def publish_archive(staged, destination):
+    try:
+        with staged.open("r+b") as archive:
+            os.fsync(archive.fileno())
+    except OSError:
+        sys.exit("Could not flush the staged ZIP. The backup was not published.")
+
+    try:
+        directory_fd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError:
+        sys.exit("Could not open the backup directory. The backup was not published.")
+
+    try:
+        # Publish without overwriting, then make the new directory entry durable.
+        try:
+            os.link(staged, destination.name, dst_dir_fd=directory_fd)
+        except FileExistsError:
+            sys.exit("A ZIP already exists for this UTC timestamp.")
+        except OSError:
+            sys.exit("Could not publish the ZIP. Check backup volume permissions and hard-link support.")
+
+        try:
+            os.fsync(directory_fd)
+        except OSError:
+            sys.exit("The ZIP was linked, but flushing the backup directory failed. Durability is unconfirmed.")
+    finally:
+        os.close(directory_fd)
+
+
 if __name__ == "__main__":
     try:
         source, staged, destination = map(Path, sys.argv[1:])
@@ -189,10 +218,4 @@ if __name__ == "__main__":
     except (KeyError, OSError, OverflowError, TypeError, ValueError):
         # A parser exception can include export contents. Do not print it.
         sys.exit("Could not read or package the Proton Pass HTML export.")
-    try:
-        # The staging directory is on the backup volume. Publish without overwriting.
-        os.link(staged, destination)
-    except FileExistsError:
-        sys.exit("A ZIP already exists for this UTC timestamp.")
-    except OSError:
-        sys.exit("Could not publish the ZIP. Check backup volume permissions and hard-link support.")
+    publish_archive(staged, destination)
