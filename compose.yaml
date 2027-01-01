@@ -17,8 +17,10 @@ services:
     cap_drop:
       - ALL
     # Let the startup script switch from root to PUID and PGID and clear
-    # supplementary groups. The scheduler and backup run as that account.
+    # supplementary groups. CHOWN lets it initialize fresh bind-mount directories.
+    # The scheduler and backup run as the configured account.
     cap_add:
+      - CHOWN
       - SETUID
       - SETGID
 

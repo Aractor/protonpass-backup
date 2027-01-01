@@ -7,11 +7,35 @@ fail() {
     exit 1
 }
 
+# Docker's short bind syntax can create host directories as root-owned with mode 755.
+initialize_mount() (
+    local directory=$1
+    mountpoint -q -- "$directory" || return 0
+    case "$(stat -c '%u:%a' -- "$directory")" in
+        0:755|0:2755) ;;
+        *) return 0 ;;
+    esac
+
+    shopt -s dotglob nullglob
+    local entries=("$directory"/*)
+    if (( ${#entries[@]} > 0 )); then
+        # The default config bind can be the only entry in a fresh backup directory.
+        [[ $directory == /backup && ${#entries[@]} == 1 &&
+            ${entries[0]} == /backup/config && /backup/config -ef /data ]] || return 0
+    fi
+
+    chown --no-dereference -- "+$puid:+$pgid" "$directory" ||
+        printf 'Proton Pass container: Could not initialize ownership of %s for %s:%s.\n' \
+            "$directory" "$puid" "$pgid" >&2
+)
+
 if (( EUID == 0 )); then
     puid=${PUID:-99}
     pgid=${PGID:-100}
     [[ $puid =~ ^[1-9][0-9]*$ && $pgid =~ ^[1-9][0-9]*$ ]] ||
         fail "PUID and PGID must be positive numeric IDs."
+    initialize_mount /backup
+    initialize_mount /data
     exec setpriv --reuid="$puid" --regid="$pgid" --clear-groups --inh-caps=-all \
         --no-new-privs -- "$0" "$@"
 fi

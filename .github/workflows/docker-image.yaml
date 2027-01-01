@@ -56,12 +56,12 @@ jobs:
           PROTON_PASS_PERSONAL_ACCESS_TOKEN: smoke-test-placeholder
           TZ: Etc/UTC
         run: |
-          backup_dir="$(mktemp -d)"
-          mkdir "$backup_dir/config"
+          test_dir="$(mktemp -d)"
+          backup_dir="$test_dir/backup"
           export PUID="$(id -u)" PGID="$(id -g)"
           export BACKUP_SCHEDULE="$(date -u -d '+30 minutes' '+%-M %-H * * *')"
           sed -i "s|/path/to/proton-pass-backup|$backup_dir|g" compose.yaml
-          trap 'docker compose down; rm -f -- "$backup_dir/config/proton-pass.crontab"; rmdir "$backup_dir/config" "$backup_dir"' EXIT
+          trap 'docker compose down; sudo rm -f -- "$backup_dir/config/proton-pass.crontab"; sudo rmdir "$backup_dir/config" "$backup_dir" "$test_dir"' EXIT
           docker compose config --quiet
           docker compose pull
           docker compose up -d --no-build
@@ -71,6 +71,8 @@ jobs:
               status=$(docker compose ps --status running --services)
               [[ "$status" == proton-pass-backup ]]
               docker compose down
+              [[ $(stat -c '%u:%g' "$backup_dir") == "$PUID:$PGID" ]]
+              [[ $(stat -c '%u:%g' "$backup_dir/config") == "$PUID:$PGID" ]]
               grep -Fxq -- "$BACKUP_SCHEDULE exec /usr/local/bin/docker-entrypoint.sh once" \
                 "$backup_dir/config/proton-pass.crontab"
               exit
