@@ -1,46 +1,67 @@
 # Proton Pass Backup
 
-Back up Proton Pass vaults on a schedule with Docker Compose. Each run writes a UTC timestamped ZIP such as `20261217T031500Z.zip`, with a separate Proton Pass import ZIP for each vault. If the token has access to items shared directly with it, they go in a separate “Shared with me” ZIP.
-
-The ZIPs contain **unencrypted vault data**. Keep them on a private backup volume. The CLI export supplies passkey metadata only. The backup stores that metadata in login fields and records alias addresses as notes.
-
-## 1. Create a backup token
-
-Open **Settings → Access tokens → New token** in the Proton Pass app or browser extension. If your client doesn’t show **Access tokens**, open the Proton Pass web app and follow the same steps. [Proton Pass web app](https://pass.proton.me/) · [Proton access token guide](https://proton.me/support/pass-access-tokens)
-
-1. Give the token a name such as **Scheduled Backup** and choose when it expires.
-2. Leave **Use for AI agent** off.
-3. Under **Vault access**, select one vault for a single-vault backup or select multiple vaults to back them up with one token. Set the role to **Viewer** for each selected vault. Viewer access is sufficient because backups only read vault items and download attachments when enabled.
-4. Select **Create token**, copy the full token value, and use it as `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in the next step.
+Proton Pass Backup exports your vaults on a schedule using the Proton Pass CLI. Each run writes a UTC-timestamped ZIP, such as `20261217T031500Z.zip`, with a separate Proton Pass import ZIP for each vault. Items shared directly with the token are grouped in a separate **Shared with me** ZIP.
 
 > [!WARNING]
-> The **Expires in** setting determines when backups will stop authenticating. Proton Pass allows a maximum token lifetime of **one year**. Before your chosen expiration date, renew the token or create a replacement with the same vault access. Replace `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env` and run `docker compose up -d` so the scheduler uses the new token. [Proton token expiration and renewal](https://developer.proton.me/pass-cli/reference/pat#pat-renew)
+> The ZIPs contain **unencrypted vault data**. Keep the backup directory private.
 
-Each container uses one token and backs up the vaults that token can access. The container includes the Proton Pass CLI.
+## Supported architectures
 
-## 2. Configure the container
+The `dev` image supports Linux AMD64 (`x86_64`), including AMD64 Unraid hosts.
 
-Save the [Docker Compose template](compose.yaml) and [`.env.example`](.env.example) from `dev` in the same directory on your Unraid host. The template pulls `ghcr.io/aractor/protonpass-backup:dev` for Linux AMD64.
+## Version tags
 
-In `compose.yaml`, replace `/path/to/proton-pass-backup` with your Unraid backup directory. `/backup` holds the ZIP archives. On first startup, the container assigns a fresh Docker-created backup directory to `PUID:PGID`. If you reuse a populated directory, make it writable by the configured user. The backup filesystem must support hard links and flushing files and directories with `fsync`.
-
-The container generates its active scheduler crontab in a private directory under `/tmp`, alongside other temporary files such as the Proton Pass session and intermediate exports. Older deployments can remove the `/data` mount. With a writable `/data` mount, the container also saves a copy of the schedule there for reference.
-
-Copy `.env.example` to `.env` and set these values. Keep `.env` private with `chmod 600 .env`. Users with access to Docker can read the container’s environment.
-
-| Variable | Value |
+| Tag | Description |
 | --- | --- |
-| `PUID`, `PGID` | Container user and group IDs. Defaults to `99:100` for Unraid. |
-| `TZ` | IANA time zone for the schedule, such as `America/Los_Angeles`. Defaults to `Etc/UTC`. |
-| `BACKUP_SCHEDULE` | Five-field numeric cron expression. Defaults to `15 3 * * *` for 3:15 a.m. daily. |
-| `PROTON_PASS_PERSONAL_ACCESS_TOKEN` | The token value returned by Proton. |
-| `INCLUDE_ATTACHMENTS` | Set to `true` to include attachments. Defaults to `false`. |
+| `dev` | Current build from the `dev` branch. |
+| `sha-<commit>` | Build tagged with its full Git commit SHA. Use the SHA of a `dev` build to pin that version. |
 
-## 3. Test and schedule backups
+The image is hosted in a private GitHub Container Registry package. [Package page](https://github.com/users/Aractor/packages/container/package/protonpass-backup)
 
-The GitHub Container Registry package is private. On Unraid, sign in as a GitHub user with package access. Enter a **classic GitHub personal access token** with `read:packages` at Docker’s password prompt. [GitHub Container Registry authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
+## Application setup
 
-From the directory containing `compose.yaml` and `.env`, pull the image and run a one-off backup.
+### Create a Proton Pass token
+
+1. Open **Settings → Access tokens → New token** in the Proton Pass app or browser extension. If that menu is unavailable in your client, use the web app. [Proton Pass web app](https://pass.proton.me/)
+2. Give the token a name, choose an expiration, and leave **Use for AI agent** off. Proton allows a token lifetime of up to one year.
+3. Select each vault you want to back up and grant **Viewer** access. One token can cover several vaults. Viewer access is sufficient for reading vault items and downloading attachments.
+4. Copy the full token value into `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in your `.env` file. The container includes the Proton Pass CLI. [Proton access token guide](https://proton.me/support/pass-access-tokens)
+
+### Prepare the backup directory
+
+Choose a private directory on your Unraid host and map it to `/backup`. The host filesystem must support hard links and `fsync` on files and directories. The container assigns fresh Docker-created directories to the configured user and group. For an existing directory, make sure that user can write to it.
+
+## Usage
+
+### Docker Compose
+
+Save the DEV Compose template and environment example in the same directory. Copy `.env.example` to `.env`, set your token and schedule, and protect it with `chmod 600 .env`. Users with access to Docker can read the container’s environment. [Compose template](https://github.com/Aractor/protonpass-backup/blob/dev/compose.yaml) · [Environment example](https://github.com/Aractor/protonpass-backup/blob/dev/.env.example)
+
+Replace `/path/to/proton-pass-backup` with the host directory where you want to save ZIPs.
+
+```yaml
+services:
+  proton-pass-backup:
+    image: ghcr.io/aractor/protonpass-backup:dev
+    pull_policy: always
+    environment:
+      PUID: "${PUID:-99}"
+      PGID: "${PGID:-100}"
+      TZ: "${TZ:-Etc/UTC}"
+      BACKUP_SCHEDULE: "${BACKUP_SCHEDULE:-15 3 * * *}"
+      PROTON_PASS_PERSONAL_ACCESS_TOKEN: "${PROTON_PASS_PERSONAL_ACCESS_TOKEN:?Set the Proton Pass token}"
+      INCLUDE_ATTACHMENTS: "${INCLUDE_ATTACHMENTS:-false}"
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:mode=1777
+    volumes:
+      - /path/to/proton-pass-backup:/backup
+```
+
+Sign in to GHCR with a GitHub account that has access to the package. At the password prompt, enter a **classic GitHub personal access token** with `read:packages`. [GitHub Container Registry authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
 
 ```bash
 docker login ghcr.io --username YOUR_GITHUB_USERNAME
@@ -48,19 +69,56 @@ docker compose pull
 docker compose run --rm proton-pass-backup once
 ```
 
-Open the new ZIP in the backup directory you mounted and check that it contains a ZIP for each vault you expected. Test an import before relying on scheduled backups. Then start the scheduler.
-
-The one-off command prints live progress in your terminal. Scheduled runs write the same progress to the container logs.
-
-At startup, scheduled mode looks up the token expiration with Proton and keeps it in memory. Container logs warn at 30 days, 7 days, and daily during the final week. After expiration, they warn hourly and scheduled backups are skipped. Proton uses the same rejection for expired, revoked, and invalid tokens. The scheduler skips backups for all three. If expiration cannot be verified due to a temporary API failure, scheduled backups wait for the lookup to succeed.
+Check the ZIP and test importing a vault before relying on scheduled backups. Then start the service and follow its logs.
 
 ```bash
 docker compose up -d
 docker compose logs -f proton-pass-backup
 ```
 
-To change the settings, edit `.env` and run `docker compose up -d` again. Before the token expires, create a replacement in **Settings → Access tokens** with the same vault access. Update `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env`, repeat the one-off backup, then run `docker compose up -d` so the scheduler uses the new token. Each run keeps earlier backups.
+### Run a backup manually
+
+From the running container’s terminal, run:
+
+```bash
+/usr/local/bin/docker-entrypoint.sh once
+```
+
+A manual run shows progress in the terminal. Scheduled runs show the same progress in the container logs. A successful run prints the ZIP path under `/backup`. Earlier backups are kept.
+
+## Parameters
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `PUID` | `99` | Numeric user ID for the scheduler and backups. |
+| `PGID` | `100` | Numeric group ID for the scheduler and backups. |
+| `TZ` | `Etc/UTC` | Time zone for the schedule, such as `America/Los_Angeles`. Archive filenames use UTC. |
+| `BACKUP_SCHEDULE` | `15 3 * * *` | Five-field numeric cron expression. Runs daily at 3:15 a.m. in `TZ` by default. |
+| `PROTON_PASS_PERSONAL_ACCESS_TOKEN` | Required | Full Proton Pass token value. Replace the example placeholder with your own token. |
+| `INCLUDE_ATTACHMENTS` | `false` | Set to `true` to include attachments. |
+| `/backup` | Bind mount | Host directory where the container saves completed ZIPs. |
+
+The container uses a read-only root filesystem and a temporary `/tmp` mount for the active crontab, Proton Pass session, and intermediate export. It requires no inbound port mappings.
+
+## Token expiration
+
+On startup, scheduled mode retrieves the token’s expiration from Proton and keeps it in memory. The container logs reminders 30 days and 7 days before expiration, then daily through the final week. After expiration it warns hourly and skips scheduled backups. Proton reports expired, revoked, and invalid tokens through the same rejection. A temporary lookup failure pauses scheduled backups while the container retries.
+
+To renew access, update `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env` with the renewed or replacement token and run `docker compose up -d`. [Proton token renewal](https://developer.proton.me/pass-cli/reference/pat#pat-renew)
 
 ## Restore a vault
 
-Extract the timestamped outer ZIP, then import the individual vault ZIP in Proton Pass. Select **Proton Pass** as the import source and upload the vault ZIP without extracting it. Backups created by earlier versions that contain `vault.html` can still be opened offline in a browser. [Proton Pass import instructions](https://proton.me/support/pass-import)
+1. Extract the timestamped outer ZIP to find the individual vault ZIPs.
+2. Open **Import** in Proton Pass and choose **Proton Pass** as the source.
+3. Upload the vault ZIP directly. [Proton Pass import guide](https://proton.me/support/pass-import)
+
+Backups preserve passkey metadata in login fields and alias addresses as notes. The CLI does not export the private credential data needed to restore usable passkeys.
+
+## Updating
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+To change only the schedule or time zone, edit `.env` and run `docker compose up -d` to apply the new settings.
