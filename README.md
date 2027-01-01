@@ -2,7 +2,7 @@
 
 Proton Pass Backup exports your vaults on a schedule using the Proton Pass CLI. Each run writes a UTC-timestamped ZIP, such as `20261217T031500Z.zip`, with a separate Proton Pass import ZIP for each vault. Items shared directly with the token are grouped in a separate **Shared with me** ZIP.
 
-> [!WARNING]
+> [!CAUTION]
 > The outer ZIP is encrypted with AES-256. Keep the export password somewhere you can access without Proton Pass. Older backups created before encryption was added may contain plaintext vault data.
 
 ## Supported architectures
@@ -27,7 +27,7 @@ The image is hosted on GitHub Container Registry. [Package page](https://github.
 3. Select each vault you want to back up and set its role to **Viewer**. This read-only role is sufficient for all backup operations, including attachment downloads. One token can cover several vaults.
 4. Copy the full token value into `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in your `.env` file. The container includes the Proton Pass CLI. [Proton access token guide](https://proton.me/support/pass-access-tokens)
 
-> [!WARNING]
+> [!IMPORTANT]
 > Proton Pass tokens expire after the period you select, up to **one year**. Scheduled backups stop when the token expires. Renew or replace the token before that date, update `PROTON_PASS_PERSONAL_ACCESS_TOKEN` in `.env`, and run `docker compose up -d` to apply it. [Token expiration and reminders](#token-expiration)
 
 ### Prepare the backup directory
